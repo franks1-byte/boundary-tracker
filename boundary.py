@@ -29,6 +29,7 @@ EXPENSE_KINDS = ["Repair / labor", "Parts", "Tires", "Change oil", "LTO registra
 
 # LTO renewal month by the last digit of the plate number (1 = January ... 9 = September, 0 = October)
 LTO_MONTH = {str(d): (d if d else 10) for d in range(10)}
+LTO_EARLY_DAYS = 90   # a registration paid up to this many days before the due month counts for it
 MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -199,8 +200,10 @@ class Fleet:
         for u in self.units:
             m = registration_month(u.plate)
             if m and (m == today.month or m == today.month % 12 + 1):
-                paid = any(e.plate == u.plate and e.kind == "LTO registration" and e.day[:4] == str(today.year) for e in self.expenses)
-                if not paid:
+                # due next January while it is still December -> that is next year's registration
+                due = date(today.year + (1 if m < today.month else 0), m, 1)
+                since = (due - timedelta(days=LTO_EARLY_DAYS)).isoformat()
+                if not any(e.plate == u.plate and e.kind == "LTO registration" and since <= e.day <= today.isoformat() for e in self.expenses):
                     out.append(f"{u.plate} LTO registration is due in {MONTHS[m]} (plate ends in {[c for c in u.plate if c.isdigit()][-1]}).")
         for d in self.drivers:
             bal = self.driver_balance(d.name)

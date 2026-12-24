@@ -94,6 +94,15 @@ class Reports(unittest.TestCase):
         f.add_expense("2026-03-20", "MC 1234", "LTO registration", 1800)
         self.assertNotIn("MC 1234", " ".join(f.reminders(date(2026, 3, 25))))
 
+    def test_january_registration_is_reminded_in_december(self):
+        f = fleet()
+        f.add_unit("KAA 3301", "Multicab")
+        f.add_expense("2026-01-15", "KAA 3301", "LTO registration", 2000)   # this year's, already used up
+        self.assertIn("KAA 3301 LTO registration is due in January", " ".join(f.reminders(date(2026, 12, 5))))
+        f.add_expense("2026-12-20", "KAA 3301", "LTO registration", 2000)   # paid early for 2027
+        self.assertNotIn("KAA 3301", " ".join(f.reminders(date(2026, 12, 24))))
+        self.assertNotIn("KAA 3301", " ".join(f.reminders(date(2027, 1, 10))))
+
     def test_sample_is_consistent(self):
         f = sample(date(2026, 12, 24))
         rows = f.month_rows("2026-12")
