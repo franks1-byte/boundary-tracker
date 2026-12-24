@@ -7,8 +7,8 @@ A desktop app for tricycle, jeepney and multicab operators. Drivers remit a fixe
 - **Daily remittance sheet** — one row per unit: driver, status (Worked / No driver / In shop / Day off), amount remitted, and an instant *kulang / sobra / exact* label. Validates before saving: a driver can't be on two units the same day, a worked unit needs a driver, and money can't be recorded with no driver.
 - **Driver balances** — shortages carry over and extra payments reduce them. Record a payment on an old balance. Full ledger per driver.
 - **Units & expenses** — plate (normalized), type, boundary, regular driver, and **LTO registration month from the last digit of the plate** (1 = January … 0 = October). Log repairs, parts, tires, change oil, registration, franchise and insurance per unit.
-- **Monthly report** — per unit: days worked, idle days, boundary due, remitted, kulang, expenses and **net income**, plus driver balances.
-- **Reminders** — driver's licenses expiring within 30 days (or already expired), LTO registration due this month or next (until paid), and drivers who owe ₱1,000 or more.
+- **Monthly report** — per unit: days worked, idle days, boundary due, remitted, kulang, expenses and **net income**, plus old balances collected and driver balances. **Export CSV** opens in Excel or Google Sheets.
+- **Reminders** — driver's licenses expiring within 30 days (or already expired), LTO registration due this month or next, including next January while it is still December (until paid), and drivers who owe ₱1,000 or more.
 - Data saved to `boundary_data.json` (written safely through a temp file; a damaged file is moved aside).
 
 ## Run
@@ -18,7 +18,8 @@ Python 3.10+, standard library only (Tkinter).
 ```bash
 python boundary.py          # open the app (sample fleet on first run)
 python boundary.py --demo   # print this month's sample report
-python -m unittest test_boundary.py   # 12 tests
+python boundary.py --report 2026-12   # print your own saved month
+python -m unittest test_boundary.py   # 21 tests
 ```
 
 ## Sample report
