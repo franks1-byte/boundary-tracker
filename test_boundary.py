@@ -71,6 +71,18 @@ class Remittance(unittest.TestCase):
             f.record("Dec 1", "NBK 5670", "Ana Cruz", "Worked", 1)
 
 
+    def test_rejects_nan_and_infinity(self):
+        f = fleet()
+        for bad in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                f.record("2026-12-01", "MC 1234", "Ana Cruz", "Worked", bad)
+            with self.assertRaises(ValueError):
+                f.add_expense("2026-12-01", "MC 1234", "Parts", bad)
+            with self.assertRaises(ValueError):
+                f.add_unit("X 9", "Tricycle", bad)
+        self.assertEqual((f.remits, f.expenses), ([], []))
+
+
 class Reports(unittest.TestCase):
     def test_month_rows(self):
         f = fleet()

@@ -16,6 +16,7 @@ Data is saved to boundary_data.json next to this file. Standard library only (Py
 from __future__ import annotations
 
 import json
+import math
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
@@ -35,6 +36,13 @@ MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "A
 
 def peso(x: float) -> str:
     return f"{'-' if x < 0 else ''}P{abs(x):,.2f}"
+
+
+def check_amount(x: float, what: str) -> float:
+    """float() accepts 'nan' and 'inf', which would poison every total."""
+    if not math.isfinite(x):
+        raise ValueError(f"{what} must be a number.")
+    return x
 
 
 def registration_month(plate: str) -> int | None:
@@ -119,7 +127,7 @@ class Fleet:
         if kind not in UNIT_TYPES:
             raise ValueError(f"Type must be one of: {', '.join(UNIT_TYPES)}.")
         b = UNIT_TYPES[kind] if boundary is None else boundary
-        if b <= 0:
+        if check_amount(b, "Boundary") <= 0:
             raise ValueError("Boundary must be above zero.")
         if driver:
             self.driver(driver)
@@ -145,7 +153,7 @@ class Fleet:
         u = self.unit(plate)
         if status not in STATUSES:
             raise ValueError(f"Status must be one of: {', '.join(STATUSES)}.")
-        if paid < 0:
+        if check_amount(paid, "Amount") < 0:
             raise ValueError("Amount can't be negative.")
         if status == "Worked":
             if not driver:
@@ -164,7 +172,7 @@ class Fleet:
     def add_expense(self, day: str, plate: str, kind: str, amount: float, note: str = "") -> Expense:
         date.fromisoformat(day)
         self.unit(plate)
-        if amount <= 0:
+        if check_amount(amount, "Expense") <= 0:
             raise ValueError("Expense must be above zero.")
         e = Expense(day, plate, kind, amount, note.strip())
         self.expenses.append(e)
