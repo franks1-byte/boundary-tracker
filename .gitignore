@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+boundary_data.json
+*.broken.json
+*.tmp
+.venv/
