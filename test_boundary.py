@@ -71,6 +71,17 @@ class Remittance(unittest.TestCase):
             f.record("Dec 1", "NBK 5670", "Ana Cruz", "Worked", 1)
 
 
+    def test_balance_payment(self):
+        f = fleet()
+        f.record("2026-12-01", "MC 1234", "Ana Cruz", "Worked", 300)
+        f.pay_balance("Ana Cruz", 60, "2026-12-05")
+        self.assertEqual(f.driver_balance("Ana Cruz"), 40)
+        f.record("2026-12-05", "MC 1234", "Ana Cruz", "Worked", 400)   # saving that day keeps the payment
+        self.assertEqual(f.driver_balance("Ana Cruz"), 40)
+        for name, amount in [("Nobody", 50), ("Ana Cruz", 0), ("Ana Cruz", float("nan"))]:
+            with self.assertRaises(ValueError):
+                f.pay_balance(name, amount)
+
     def test_rejects_nan_and_infinity(self):
         f = fleet()
         for bad in (float("nan"), float("inf")):

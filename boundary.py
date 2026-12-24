@@ -173,6 +173,15 @@ class Fleet:
         self.remits = [x for x in self.remits if not (x.day == day and x.plate == plate)] + [r]
         return r
 
+    def pay_balance(self, name: str, amount: float, day: str | None = None) -> Remit:
+        """Driver pays an old shortage. Stored as a remittance with no unit and nothing due."""
+        self.driver(name)
+        if check_amount(amount, "Payment") <= 0:
+            raise ValueError("Enter an amount above zero.")
+        r = Remit(date.fromisoformat(day).isoformat() if day else date.today().isoformat(), "", name, "Day off", 0.0, amount)
+        self.remits.append(r)
+        return r
+
     def add_expense(self, day: str, plate: str, kind: str, amount: float, note: str = "") -> Expense:
         date.fromisoformat(day)
         self.unit(plate)
@@ -550,13 +559,9 @@ def run_gui() -> None:
             drv_err.config(text="Select a driver first."); return
         name = dtree.item(sel[0], "values")[0]
         try:
-            amt = num(vpay.get(), "Payment")
-            if amt <= 0:
-                raise ValueError("Enter an amount above zero.")
+            fleet.pay_balance(name, num(vpay.get(), "Payment"))
         except ValueError as e:
             drv_err.config(text=str(e)); return
-        # balance payments are stored as a remittance with no unit and nothing due
-        fleet.remits.append(Remit(date.today().isoformat(), "", name, "Day off", 0.0, amt))
         vpay.set(""); drv_err.config(text="")
         persist(); refresh()
 
