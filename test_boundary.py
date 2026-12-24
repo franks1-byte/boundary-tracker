@@ -122,6 +122,12 @@ class Reports(unittest.TestCase):
         self.assertNotIn("KAA 3301", " ".join(f.reminders(date(2026, 12, 24))))
         self.assertNotIn("KAA 3301", " ".join(f.reminders(date(2027, 1, 10))))
 
+    def test_license_wording_around_the_expiry_date(self):
+        f = Fleet()
+        f.add_driver("Cy Uy", license_expiry="2026-12-10")
+        for day, text in [(9, "expires in 1 day ("), (10, "expires TODAY"), (11, "EXPIRED 1 day ago"), (12, "EXPIRED 2 days ago")]:
+            self.assertIn(text, f.reminders(date(2026, 12, day))[0])
+
     def test_sample_is_consistent(self):
         f = sample(date(2026, 12, 24))
         rows = f.month_rows("2026-12")

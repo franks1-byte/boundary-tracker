@@ -45,6 +45,10 @@ def check_amount(x: float, what: str) -> float:
     return x
 
 
+def days(n: int) -> str:
+    return f"{n} day{'' if n == 1 else 's'}"
+
+
 def registration_month(plate: str) -> int | None:
     digits = [c for c in plate if c.isdigit()]
     return LTO_MONTH[digits[-1]] if digits else None
@@ -211,9 +215,11 @@ class Fleet:
             if d.license_expiry:
                 left = (date.fromisoformat(d.license_expiry) - today).days
                 if left < 0:
-                    out.append(f"{d.name}'s driver's license EXPIRED {-left} days ago - don't let them drive.")
+                    out.append(f"{d.name}'s driver's license EXPIRED {days(-left)} ago - don't let them drive.")
+                elif left == 0:
+                    out.append(f"{d.name}'s driver's license expires TODAY.")
                 elif left <= 30:
-                    out.append(f"{d.name}'s driver's license expires in {left} days ({d.license_expiry}).")
+                    out.append(f"{d.name}'s driver's license expires in {days(left)} ({d.license_expiry}).")
         for u in self.units:
             m = registration_month(u.plate)
             if m and (m == today.month or m == today.month % 12 + 1):
