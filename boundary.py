@@ -11,6 +11,7 @@ Each day a driver takes a unit and remits a fixed "boundary". This app keeps:
 
 Run:   python boundary.py          (Tkinter app)
        python boundary.py --demo   (prints a sample monthly report)
+       python boundary.py --report 2026-12   (prints your own saved month)
 Data is saved to boundary_data.json next to this file. Standard library only (Python 3.10+).
 """
 from __future__ import annotations
@@ -712,8 +713,25 @@ def run_gui() -> None:
     root.mainloop()
 
 
-if __name__ == "__main__":
-    if "--demo" in sys.argv:
+def main(args: list[str]) -> int:
+    if "--demo" in args:
         print(month_report(sample(), date.today().strftime("%Y-%m")))
+    elif "--report" in args:
+        rest = args[args.index("--report") + 1:]
+        try:
+            ym = parse_month(rest[0]) if rest else date.today().strftime("%Y-%m")
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 2
+        fleet = load()
+        if fleet is None:
+            print("No saved data yet. Open the app first, or try --demo.", file=sys.stderr)
+            return 1
+        print(month_report(fleet, ym))
     else:
         run_gui()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

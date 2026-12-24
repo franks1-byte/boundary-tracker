@@ -1,10 +1,13 @@
 """Tests for boundary.py - run with: python -m unittest test_boundary.py"""
+import contextlib
+import io
 import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
-from boundary import Fleet, load, month_csv, month_report, parse_month, registration_month, sample, save
+from boundary import Fleet, load, main, month_csv, month_report, parse_month, registration_month, sample, save
 
 
 def fleet():
@@ -182,6 +185,23 @@ class Persistence(unittest.TestCase):
             p.write_text("[oops", encoding="utf-8")
             self.assertIsNone(load(p))
             self.assertTrue((Path(d) / "f.broken.json").exists())
+
+
+class CommandLine(unittest.TestCase):
+    def run_main(self, *args, data=None):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("boundary.load", return_value=data), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_report(self):
+        code, out, _ = self.run_main("--report", "2026-12", data=fleet())
+        self.assertEqual(code, 0)
+        self.assertIn("MONTHLY REPORT - December 2026", out)
+
+    def test_report_errors(self):
+        self.assertEqual(self.run_main("--report", "Dec", data=fleet())[0], 2)
+        self.assertEqual(self.run_main("--report")[0], 1)
 
 
 if __name__ == "__main__":
