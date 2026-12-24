@@ -15,6 +15,8 @@ Data is saved to boundary_data.json next to this file. Standard library only (Py
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import math
 import sys
@@ -346,11 +348,21 @@ def month_report(f: Fleet, ym: str) -> str:
     return "\n".join(lines)
 
 
+def month_csv(f: Fleet, ym: str) -> str:
+    """The per-unit table as CSV, ready for Excel or Google Sheets."""
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["Unit", "Type", "Days worked", "Idle days", "Boundary due", "Remitted", "Kulang", "Expenses", "Net"])
+    for r in f.month_rows(ym):
+        w.writerow([r[k] for k in ("plate", "kind", "worked", "idle", "due", "income", "short", "cost", "net")])
+    return out.getvalue()
+
+
 # --------------------------------------------------------------------------- GUI
 
 def run_gui() -> None:
     import tkinter as tk
-    from tkinter import messagebox, ttk
+    from tkinter import filedialog, messagebox, ttk
 
     fleet = load() or sample()
     save(fleet)
@@ -636,6 +648,7 @@ def run_gui() -> None:
     v_month = tk.StringVar(value=date.today().strftime("%Y-%m"))
     ttk.Entry(rf, textvariable=v_month, width=9).pack(side="left", padx=6)
     ttk.Button(rf, text="Show", command=lambda: show_report()).pack(side="left")
+    ttk.Button(rf, text="Export CSV", command=lambda: export_csv()).pack(side="left", padx=6)
     rep = tk.Text(t_rep, font=("Consolas", 10), relief="flat", bg=CARD, padx=12, pady=10, wrap="none")
     rep.pack(fill="both", expand=True, pady=(8, 0))
 
@@ -646,6 +659,19 @@ def run_gui() -> None:
             messagebox.showwarning("Month", str(e)); return
         v_month.set(ym)
         rep.config(state="normal"); rep.delete("1.0", "end"); rep.insert("1.0", month_report(fleet, ym)); rep.config(state="disabled")
+
+    def export_csv():
+        try:
+            ym = parse_month(v_month.get())
+        except ValueError as e:
+            messagebox.showwarning("Month", str(e)); return
+        path = filedialog.asksaveasfilename(defaultextension=".csv", initialfile=f"boundary-{ym}.csv", filetypes=[("CSV", "*.csv")])
+        if not path:
+            return
+        try:
+            Path(path).write_text(month_csv(fleet, ym), encoding="utf-8-sig")   # BOM so Excel reads names with ñ
+        except OSError as e:
+            messagebox.showerror("Couldn't export", str(e))
 
     # ---------------- refresh
     def refresh():

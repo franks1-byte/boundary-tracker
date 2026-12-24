@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from boundary import Fleet, load, month_report, parse_month, registration_month, sample, save
+from boundary import Fleet, load, month_csv, month_report, parse_month, registration_month, sample, save
 
 
 def fleet():
@@ -115,6 +115,13 @@ class Reports(unittest.TestCase):
         text = month_report(f, "2026-12")
         self.assertIn("Old balances collected: P250.00", text)
         self.assertIn("Cash in after expenses: P650.00", text)
+
+    def test_csv_export(self):
+        f = fleet()
+        f.record("2026-12-01", "MC 1234", "Ana Cruz", "Worked", 350)
+        lines = month_csv(f, "2026-12").splitlines()
+        self.assertEqual(lines[1], "MC 1234,Tricycle,1,0,400,350,50,0,350")
+        self.assertEqual(len(lines), 3)
 
     def test_parse_month(self):
         self.assertEqual(parse_month(" 2026-1 "), "2026-01")   # must not match October to December
