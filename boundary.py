@@ -42,6 +42,15 @@ def registration_month(plate: str) -> int | None:
     return LTO_MONTH[digits[-1]] if digits else None
 
 
+def parse_month(text: str) -> str:
+    """'2026-1' or '2026-01' -> '2026-01'. Raises ValueError on anything else."""
+    try:
+        y, m = (int(x) for x in text.strip().split("-"))
+        return date(y, m, 1).strftime("%Y-%m")
+    except ValueError:
+        raise ValueError("Use a month like 2026-12.") from None
+
+
 # --------------------------------------------------------------------------- model
 
 @dataclass
@@ -606,11 +615,11 @@ def run_gui() -> None:
     rep.pack(fill="both", expand=True, pady=(8, 0))
 
     def show_report():
-        ym = v_month.get().strip()
         try:
-            y, m = map(int, ym.split("-")); assert 1 <= m <= 12
-        except (ValueError, AssertionError):
-            messagebox.showwarning("Month", "Use a month like 2026-12."); return
+            ym = parse_month(v_month.get())
+        except ValueError as e:
+            messagebox.showwarning("Month", str(e)); return
+        v_month.set(ym)
         rep.config(state="normal"); rep.delete("1.0", "end"); rep.insert("1.0", month_report(fleet, ym)); rep.config(state="disabled")
 
     # ---------------- refresh

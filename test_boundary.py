@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from boundary import Fleet, load, registration_month, sample, save
+from boundary import Fleet, load, parse_month, registration_month, sample, save
 
 
 def fleet():
@@ -82,6 +82,13 @@ class Reports(unittest.TestCase):
         row = f.month_rows("2026-12")[0]
         self.assertEqual((row["worked"], row["idle"], row["due"], row["income"], row["short"], row["cost"], row["net"]),
                          (2, 1, 800, 700, 100, 250, 450))
+
+    def test_parse_month(self):
+        self.assertEqual(parse_month(" 2026-1 "), "2026-01")   # must not match October to December
+        self.assertEqual(parse_month("2026-12"), "2026-12")
+        for bad in ["2026", "2026-13", "Dec 2026", ""]:
+            with self.assertRaises(ValueError):
+                parse_month(bad)
 
     def test_reminders(self):
         f = fleet()
