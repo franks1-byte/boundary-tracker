@@ -217,6 +217,10 @@ class Fleet:
             })
         return rows
 
+    def balance_payments(self, ym: str) -> float:
+        """Old balances collected in a month. These belong to a driver, not to a unit."""
+        return round(sum(r.paid for r in self.remits if not r.plate and r.day.startswith(ym)), 2)
+
     def reminders(self, today: date | None = None) -> list[str]:
         today = today or date.today()
         out = []
@@ -331,6 +335,8 @@ def month_report(f: Fleet, ym: str) -> str:
         lines.append(f"{r['plate']:<10}{r['kind']:<10}{r['worked']:>5}{r['idle']:>5}{r['due']:>14,.0f}{r['income']:>13,.0f}{r['short']:>10,.0f}{r['cost']:>11,.0f}{r['net']:>12,.0f}")
     t = {k: sum(r[k] for r in rows) for k in ("worked", "idle", "due", "income", "short", "cost", "net")}
     lines += ["-" * 78, f"{'TOTAL':<20}{t['worked']:>5}{t['idle']:>5}{t['due']:>14,.0f}{t['income']:>13,.0f}{t['short']:>10,.0f}{t['cost']:>11,.0f}{t['net']:>12,.0f}", "",
+              f"Old balances collected: {peso(f.balance_payments(ym))}",
+              f"Cash in after expenses: {peso(t['net'] + f.balance_payments(ym))}", "",
               "DRIVER BALANCES (positive = still owes)"]
     for d in f.drivers:
         lines.append(f"  {d.name:<22}{peso(f.driver_balance(d.name)):>14}")

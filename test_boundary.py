@@ -4,7 +4,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from boundary import Fleet, load, parse_month, registration_month, sample, save
+from boundary import Fleet, load, month_report, parse_month, registration_month, sample, save
 
 
 def fleet():
@@ -105,6 +105,16 @@ class Reports(unittest.TestCase):
         row = f.month_rows("2026-12")[0]
         self.assertEqual((row["worked"], row["idle"], row["due"], row["income"], row["short"], row["cost"], row["net"]),
                          (2, 1, 800, 700, 100, 250, 450))
+
+    def test_report_counts_old_balances_collected(self):
+        f = fleet()
+        f.record("2026-11-28", "MC 1234", "Ana Cruz", "Worked", 100)   # kulang 300
+        f.record("2026-12-01", "MC 1234", "Ana Cruz", "Worked", 400)
+        f.pay_balance("Ana Cruz", 250, "2026-12-02")
+        self.assertEqual((f.balance_payments("2026-11"), f.balance_payments("2026-12")), (0, 250))
+        text = month_report(f, "2026-12")
+        self.assertIn("Old balances collected: P250.00", text)
+        self.assertIn("Cash in after expenses: P650.00", text)
 
     def test_parse_month(self):
         self.assertEqual(parse_month(" 2026-1 "), "2026-01")   # must not match October to December
